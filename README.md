@@ -1,56 +1,73 @@
-# Welcome to your Expo app 👋
+# Gentleman Code (nom provisoire)
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Application mobile (iOS, Android, web) qui fait progresser chaque jour vers trois rôles :
+l'Homme, le Père, le Gentleman. Une règle par jour, un quiz, un défi, des points d'honneur
+et des rangs. Stack : **React Native + Expo SDK 58 (Expo Router)**, **Supabase**, **i18next** (FR/EN).
 
-## Get started
-
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Démarrer
 
 ```bash
-npm run reset-project
+npm install
+npx expo start          # puis « w » pour le web, ou scanner le QR code avec Expo Go
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Sans configuration, l'app tourne en **mode démo** : contenus intégrés, progression enregistrée
+sur l'appareil. Pour brancher Supabase, copier `.env.example` en `.env.local` et le remplir.
 
-### Other setup steps
+## Ce que contient le MVP
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+| Fonction | Où |
+|---|---|
+| Accueil : langue, niche d'entrée (séduction, belle-famille, jeune papa), 5 questions qui fixent le niveau de départ par pilier, prénom, heure du rappel | `src/screens/onboarding.tsx` |
+| Boucle quotidienne : contenu du jour, règle, lecture (+10), quiz de 3 questions (+15), défi (+25), preuve écrite (+25) | `src/screens/today.tsx` |
+| Bilan de la semaine le dimanche (points, défis, pilier le plus faible) | `src/screens/today.tsx` |
+| Rangs (Apprenti → Mentor), séries avec joker hebdomadaire, bonus de 7 jours (+100), radar des 6 piliers, 20 badges | `src/domain/`, `src/screens/progress.tsx` |
+| Carte de rang au format story, partage (+20 par semaine) | `src/screens/rank-card.tsx` |
+| Parrainage par code (+200 au parrain quand le filleul atteint 500 points) | `src/screens/profile.tsx`, trigger SQL |
+| Abonnement « Cercle » : prix lu côté serveur (2,99 € par défaut) | `src/screens/paywall.tsx`, table `app_config` |
+| Rappel quotidien à l'heure choisie (mobile) | `src/lib/notifications.ts` |
+| FR/EN partout, langue du téléphone par défaut, modifiable dans le profil | `src/i18n/` |
 
-## Learn more
+**Renommer l'app** : `src/constants/brand.ts` et `name` dans `app.json`.
 
-To learn more about developing your project with Expo, look at the following resources:
+## Supabase
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+1. Créer un projet Supabase, activer **Anonymous sign-ins** (Authentication > Providers) :
+   l'utilisateur commence sans formulaire, puis peut ajouter son e-mail depuis le profil.
+2. Appliquer le schéma : `supabase/migrations/20261210120000_init.sql`, puis les contenus : `supabase/seed.sql`
+   (`supabase db push` avec la CLI, ou coller dans le SQL Editor).
+3. Mettre l'URL et la clé publishable dans `.env.local`.
 
-## Join the community
+Ce que garantit le serveur (testé) : chacun ne voit que ses données (RLS), les points sont
+recalculés par le serveur quel que soit ce que l'app envoie, une action par jour, preuve après
+défi, partage une fois par semaine, bonus de série vérifié, pas de rattrapage de dates anciennes,
+parrainage versé une seule fois et uniquement par le serveur.
 
-Join our community of developers creating universal apps.
+**Programmer les contenus et changer le prix** (espace d'administration du MVP) : depuis le
+Table Editor de Supabase, tables `contents` (colonne `publish_on` pour programmer une date) et
+`app_config` (colonne `subscription_price`). Aucun déploiement n'est nécessaire.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Après modification de `src/content/seed.ts` : `npm run seed:sql` régénère `supabase/seed.sql`.
+
+## Tests
+
+```bash
+npm test            # Jest (logique, écrans, traductions, contenus) + tests SQL
+npm run test:sql    # schéma Supabase sur un vrai Postgres en mémoire (PGlite)
+npm run test:web    # export web + parcours complet dans Chrome, captures dans screenshots/
+npm run typecheck && npx expo lint
+```
+
+## Pour aider les agents IA
+
+Les skills officiels sont installés dans `.agents/skills` (liés dans `.claude/skills`) :
+Expo (`expo/skills`), Supabase (`supabase/agent-skills`) et `frontend-design` (`anthropics/skills`).
+Mettre à jour : `npx skills update`.
+
+## Pas encore dans le MVP
+
+- Paiement réel (App Store / Google Play, via RevenueCat par exemple). Le prix facturé se règle
+  aussi dans App Store Connect / Play Console, et peut y changer sans nouvelle version.
+- Connexion Apple / Google (l'e-mail et la connexion anonyme sont prêts).
+- Preuves en photo, vidéos en voix off hébergées (Supabase Storage), cercles et classements, coach IA.
+- Build des stores avec EAS (`npx eas-cli build`).
